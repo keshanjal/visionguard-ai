@@ -1,15 +1,18 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+
 from app.api.routes import router
 from app.services.ai_classifier import SemanticClassifier
+from app.ui_reviewer import REVIEW_HTML
+from app.database import init_db
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load Hugging Face CLIP model once at startup
+    init_db()
     app.state.ai_classifier = SemanticClassifier()
     yield
-    # Clean up resources on shutdown
     del app.state.ai_classifier
 
 app = FastAPI(
@@ -28,6 +31,14 @@ app.add_middleware(
 
 app.include_router(router, prefix="/api/v1")
 
+@app.get("/review", response_class=HTMLResponse, include_in_schema=False)
+async def visual_review_dashboard():
+    return REVIEW_HTML
+
 @app.get("/")
 async def root():
-    return {"message": "VisionGuard AI is running. Visit /docs for interactive Swagger UI."}
+    return {
+        "message": "VisionGuard AI is running.",
+        "interactive_reviewer": "/review",
+        "swagger_docs": "/docs"
+    }

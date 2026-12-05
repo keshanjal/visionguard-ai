@@ -1,7 +1,7 @@
 import cv2
 import base64
 import numpy as np
-from typing import List, Dict
+from typing import List, Dict, Optional
 
 def _compute_ssim_opencv(gray1: np.ndarray, gray2: np.ndarray) -> tuple[float, np.ndarray]:
     """Compute Structural Similarity Index (SSIM) and diff map using pure OpenCV + NumPy."""
@@ -29,7 +29,12 @@ def _compute_ssim_opencv(gray1: np.ndarray, gray2: np.ndarray) -> tuple[float, n
     diff = (np.clip(ssim_map, 0, 1) * 255).astype("uint8")
     return score, diff
 
-def analyze_visual_diff(baseline_bytes: bytes, candidate_bytes: bytes, threshold: float = 0.95) -> Dict:
+def analyze_visual_diff(
+    baseline_bytes: bytes,
+    candidate_bytes: bytes,
+    ignore_regions: Optional[List[Dict[str, int]]] = None,
+    threshold: float = 0.95
+) -> Dict:
     img1 = cv2.imdecode(np.frombuffer(baseline_bytes, np.uint8), cv2.IMREAD_COLOR)
     img2 = cv2.imdecode(np.frombuffer(candidate_bytes, np.uint8), cv2.IMREAD_COLOR)
 
@@ -39,6 +44,7 @@ def analyze_visual_diff(baseline_bytes: bytes, candidate_bytes: bytes, threshold
     if img1.shape != img2.shape:
         img2 = cv2.resize(img2, (img1.shape[1], img1.shape[0]))
 
+    img_h, img_w = img1.shape[:2]
     gray1 = cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY)
     gray2 = cv2.cvtColor(img2, cv2.COLOR_BGR2GRAY)
 
@@ -46,18 +52,34 @@ def analyze_visual_diff(baseline_bytes: bytes, candidate_bytes: bytes, threshold
     candidate_std = float(np.std(gray2))
     is_blank_screen = candidate_std < 5.0
 
+    # Apply dynamic region masks to neutralize ignored zones on both images before SSIM
+    annotated = img2.copy()
+    valid_masks = 0
+    if ignore_regions:
+        for region in ignore_regions:
+            x1 = max(0, min(int(region["x"]), img_w))
+            y1 = max(0, min(int(region["y"]), img_h))
+            x2 = max(0, min(int(region["x"] + region["width"]), img_w))
+            y2 = max(0, min(int(region["y"] + region["height"]), img_h))
+
+            if x2 > x1 and y2 > y1:
+                gray1[y1:y2, x1:x2] = 128
+                gray2[y1:y2, x1:x2] = 128
+                # Draw blue outline on annotated image to indicate an ignored dynamic zone
+                cv2.rectangle(annotated, (x1, y1), (x2, y2), (255, 140, 0), 2)
+                valid_masks += 1
+
     score, diff = _compute_ssim_opencv(gray1, gray2)
 
     thresh = cv2.threshold(diff, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
     contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-    annotated = img2.copy()
     boxes: List[Dict[str, int]] = []
-
     for c in contours:
         x, y, w, h = cv2.boundingRect(c)
         if w > 15 and h > 15:
             boxes.append({"x": int(x), "y": int(y), "width": int(w), "height": int(h)})
+            # Draw red outline around real UI regressions
             cv2.rectangle(annotated, (x, y), (x + w, y + h), (0, 0, 255), 2)
 
     _, buffer = cv2.imencode(".png", annotated)
@@ -68,6 +90,7 @@ def analyze_visual_diff(baseline_bytes: bytes, candidate_bytes: bytes, threshold
         "is_blank_screen": is_blank_screen,
         "regression_detected": bool(score < threshold or len(boxes) > 0 or is_blank_screen),
         "defect_count": len(boxes),
+        "ignored_regions_count": valid_masks,
         "bounding_boxes": boxes,
         "diff_image_base64": diff_b64,
     }

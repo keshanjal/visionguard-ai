@@ -3,3 +3,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .env
+sample_images/
+generate_samples.py
+visionguard.db
+baselines_store/
+visual_failures/
