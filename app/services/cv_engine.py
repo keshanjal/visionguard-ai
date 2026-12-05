@@ -42,6 +42,10 @@ def analyze_visual_diff(baseline_bytes: bytes, candidate_bytes: bytes, threshold
     gray1 = cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY)
     gray2 = cv2.cvtColor(img2, cv2.COLOR_BGR2GRAY)
 
+    # Detect near-uniform blank/crashed candidate screens via pixel standard deviation
+    candidate_std = float(np.std(gray2))
+    is_blank_screen = candidate_std < 5.0
+
     score, diff = _compute_ssim_opencv(gray1, gray2)
 
     thresh = cv2.threshold(diff, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
@@ -61,7 +65,8 @@ def analyze_visual_diff(baseline_bytes: bytes, candidate_bytes: bytes, threshold
 
     return {
         "ssim_score": round(score, 4),
-        "regression_detected": bool(score < threshold or len(boxes) > 0),
+        "is_blank_screen": is_blank_screen,
+        "regression_detected": bool(score < threshold or len(boxes) > 0 or is_blank_screen),
         "defect_count": len(boxes),
         "bounding_boxes": boxes,
         "diff_image_base64": diff_b64,

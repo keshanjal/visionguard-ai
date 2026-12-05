@@ -9,6 +9,7 @@ class BoundingBox(BaseModel):
 
 class ComparisonResponse(BaseModel):
     ssim_score: float = Field(..., description="Similarity score from 0.0 to 1.0")
+    is_blank_screen: bool = Field(..., description="True if candidate image has near-zero pixel variance")
     regression_detected: bool
     defect_count: int
     bounding_boxes: List[BoundingBox]
