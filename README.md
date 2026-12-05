@@ -41,7 +41,7 @@ flowchart TD
     end
 
     subgraph Core ["Vision, AI & Persistence Engines"]
-        CV["OpenCV + NumPy Engine<br/>1. Clamp & Apply Ignore Masks<br/>2. Blank-Screen StdDev Check<br/>3. Gaussian SSIM + Otsu Contours"]
+        CV["OpenCV + NumPy Engine<br/>• Clamp & Apply Ignore Masks<br/>• Blank-Screen StdDev Check<br/>• Gaussian SSIM + Morphological Contours"]
         AI["Hugging Face CLIP<br/>Zero-Shot Semantic Triage"]
         DB["SQLite + SQLAlchemy<br/>Golden Baselines & Default Masks"]
     end
@@ -58,11 +58,17 @@ flowchart TD
     CV -->|"SSIM Score, Boxes, Annotated PNG"| ROUTES
     AI -->|"Semantic Label & Confidence"| ROUTES
     ROUTES -->|"JSON Response / VisualRegressionError"| Client
+```
 
-***************PROJECT STRUCTURE***************
+---
 
+## 📂 Project Structure
 
-    visionguard-ai/
+```text
+visionguard-ai/
+├── .github/
+│   └── workflows/
+│       └── ci.yml               # GitHub Actions automated Pytest CI pipeline
 ├── app/
 │   ├── __init__.py
 │   ├── main.py                  # FastAPI app initialization, lifespan & /review mount
@@ -84,7 +90,9 @@ flowchart TD
 ├── generate_samples.py          # Synthetic UI test image generator
 ├── requirements.txt             # Lightweight CPU-friendly dependencies
 └── README.md
+```
 
+---
 
 ************Quickstart & Local Setup***************
 
