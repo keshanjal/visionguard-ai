@@ -9,6 +9,8 @@
 
 **VisionGuard AI** is a zero-cost, self-hosted visual regression testing platform built with **Python, FastAPI, OpenCV, Hugging Face CLIP, and SQLite**. It catches CSS layout shifts, overlapping elements, missing assets, and blank crash screens that routinely pass traditional DOM-based functional tests (Playwright, Selenium, Appium)—without requiring recurring commercial SaaS fees.
 
+[![VisionGuard AI CI](https://github.com/keshanjal/visionguard-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/keshanjal/visionguard-ai/actions/workflows/ci.yml)
+
 ---
 
 ## ✨ Key Capabilities
