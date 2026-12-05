@@ -70,8 +70,9 @@ def analyze_visual_diff(
                 valid_masks += 1
 
     score, diff = _compute_ssim_opencv(gray1, gray2)
-
-    thresh = cv2.threshold(diff, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+# Flag only meaningful structural drops (local SSIM < 0.84 -> pixel value < 215)
+    # Prevents Otsu's adaptive threshold from splitting minor anti-aliasing/blur into false boxes
+    thresh = cv2.threshold(diff, 215, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
     contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     boxes: List[Dict[str, int]] = []

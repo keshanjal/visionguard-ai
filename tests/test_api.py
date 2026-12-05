@@ -77,15 +77,15 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(db_module, "BASELINE_DIR", str(test_baseline_dir))
     monkeypatch.setattr(routes_module, "BASELINE_DIR", str(test_baseline_dir))
 
-    app.dependency_overrides[db_module.get_db] = override_get_db
-
-    # 2. Stub CLIP classifier so tests run offline in <2s without external API calls
+    # 2. Patch SemanticClassifier BEFORE TestClient triggers FastAPI lifespan startup
     class FakeClassifier:
         def classify_screenshot(self, image_bytes: bytes):
             return "clean mobile or web user interface", 0.94
 
+    monkeypatch.setattr("app.main.SemanticClassifier", FakeClassifier)
+    app.dependency_overrides[db_module.get_db] = override_get_db
+
     with TestClient(app) as test_client:
-        app.state.ai_classifier = FakeClassifier()
         yield test_client
 
     app.dependency_overrides.clear()
