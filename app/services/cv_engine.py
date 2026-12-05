@@ -70,15 +70,20 @@ def analyze_visual_diff(
                 valid_masks += 1
 
     score, diff = _compute_ssim_opencv(gray1, gray2)
-# Flag only meaningful structural drops (local SSIM < 0.84 -> pixel value < 215)
-    # Prevents Otsu's adaptive threshold from splitting minor anti-aliasing/blur into false boxes
-    thresh = cv2.threshold(diff, 215, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+
+    # Flag genuine structural regressions (local SSIM < 0.70 -> pixel value < 180)
+    thresh = cv2.threshold(diff, 180, 255, cv2.THRESH_BINARY_INV)[1]
+
+    # Erode 1-2px anti-aliasing / blur edge rings while preserving solid UI defects
+    kernel = np.ones((3, 3), np.uint8)
+    thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, kernel)
+
     contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     boxes: List[Dict[str, int]] = []
     for c in contours:
         x, y, w, h = cv2.boundingRect(c)
-        if w > 15 and h > 15:
+        if w > 15 and h > 15 and cv2.contourArea(c) > 250:
             boxes.append({"x": int(x), "y": int(y), "width": int(w), "height": int(h)})
             # Draw red outline around real UI regressions
             cv2.rectangle(annotated, (x, y), (x + w, y + h), (0, 0, 255), 2)
