@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+opencv-python-headless
+numpy
+Pillow
+transformers
+torch --index-url https://download.pytorch.org/whl/cpu
+pytest
+httpx
